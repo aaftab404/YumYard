@@ -1,10 +1,15 @@
 import { createContext, useEffect, useState } from "react";
 import { food_list } from "../assets/assets";
+import { MdAccountCircle } from "react-icons/md";
 
 export const StoreContext = createContext(null);
 
 const StoreContextProvider = (props) => {
     const [cartItems, setCartItems] = useState({});
+
+    const [login, setLogin] = useState(false)
+    const [logout, setLogOut] = useState(true)
+
 
     const addToCart = (itemId) => {
         if (!cartItems[itemId]) {
@@ -36,7 +41,10 @@ const StoreContextProvider = (props) => {
         setCartItems,
         addToCart,
         removeFromCart,
-        getTotalCartAmount
+        getTotalCartAmount,
+        login,
+        setLogin,
+        logout
     };
 
     return (

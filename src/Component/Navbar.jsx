@@ -1,13 +1,18 @@
-import React, { useState } from 'react';
+import React, { useState, useContext } from 'react';
 import { IoSearch } from "react-icons/io5";
 import { FaBasketShopping } from "react-icons/fa6";
 import { GiHamburgerMenu } from "react-icons/gi";
 import { RiAccountCircleFill } from "react-icons/ri";
 import { Link } from 'react-router-dom';
+import { StoreContext } from '../Context/StoreContext';
+import { MdAccountCircle } from "react-icons/md";
+
 
 const Navbar = ({ setShowLogin }) => {
     const [menu, setMenu] = useState("Home");
     const [hame, setHame] = useState(false);
+    
+  const { login, logout } = useContext(StoreContext);
 
     return (
         <div className={`flex h-16 pt-4 fixed z-10 p-2 ${hame ? 'max-sm:h-[13rem]' : 'max-sm:h-16'} transition-all overflow-hidden bg-white max-sm:items-start items-center ml-[4vw] w-[92vw] justify-around max-sm:justify-between max-sm:w-full max-sm:m-0`}>
@@ -34,7 +39,12 @@ const Navbar = ({ setShowLogin }) => {
                     <div className='absolute h-2 inset-y-0 ml-3 w-2 rounded-full bg-red-500'></div>
                 </button>
 
-                <button onClick={() => setShowLogin(true)} className='flex text-basemax-sm:h-6 max-sm:hidden h-8 w-20 rounded-2xl border-black border-[1px] justify-center items-center hover:bg-orange-100'>Sign In</button>
+                {login?
+                    <button className='flex text-3xl'><MdAccountCircle /></button>
+                :
+                    <button onClick={() => setShowLogin(true)} className='flex text-basemax-sm:h-6 max-sm:hidden h-8 w-20 rounded-2xl border-black border-[1px] justify-center items-center hover:bg-orange-100'>Sign In</button>
+                }
+
                 <RiAccountCircleFill onClick={() => setShowLogin(true)} className='max-sm:flex hidden max-sm:w-6 max-sm:h-6' />
                 <GiHamburgerMenu onClick={() => setHame(!hame)} className='max-sm:h-6 max-sm:w-6 max-sm:flex hidden' />
             </div>
