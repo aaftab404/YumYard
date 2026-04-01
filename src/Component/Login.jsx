@@ -26,7 +26,6 @@ const Login = ({setShowLogin}) => {
         localStorage.setItem("users", JSON.stringify(new_users))
         setLogin(true)
         setShowLogin(false)
-        
       } else {
         alert('Please fill the form correctly')
       }
@@ -53,7 +52,7 @@ const Login = ({setShowLogin}) => {
             <h1 className='font-bold text-xl'>{correct}</h1>
             <img onClick={()=>setShowLogin(false)} src={assets.cross_icon} alt="" />
         </div>
-
+        
         <div className='flex-col flex'>
             {correct==="Login"?<></>
             :<input value={username} onChange={handleName} className='h-10 pl-3 w-auto border-[1px] text border-[#00000060] mt-6 rounded-lg' type='text' placeholder='Your name' required />}

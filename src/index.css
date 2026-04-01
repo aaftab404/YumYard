@@ -31,3 +31,17 @@
         opacity: 100%;
     }
 }
+
+
+@keyframes logout {
+    0%{
+        height: 0%;
+    }
+    100%{
+        height: 100%;
+    }
+}
+
+.logpro{
+    animation: logout 0.3s ease-in-out;
+}

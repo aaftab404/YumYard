@@ -1,6 +1,5 @@
-import { createContext, useEffect, useState } from "react";
+import { createContext, useState } from "react";
 import { food_list } from "../assets/assets";
-import { MdAccountCircle } from "react-icons/md";
 
 export const StoreContext = createContext(null);
 
