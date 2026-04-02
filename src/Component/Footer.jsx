@@ -45,8 +45,9 @@ const Footer = () => {
 
       </div>
 
-    <div className='w-screen max-sm:top-[45vh] max-sm:absolute justify-center items-center h-10 flex border-t-[1px]'>
+    <div className='w-screen flex-col max-sm:top-[45vh] max-sm:absolute justify-center items-center h-11 flex border-t-[1px]'>
         <p className='text-white text-sm'>Copyright 2024 © YumYard.com - All Right Reserved.</p>
+        <p className='text-white text-sm'>CreatedBy@AftabKhan</p>
     </div>
 
     </div>
