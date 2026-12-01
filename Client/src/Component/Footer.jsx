@@ -1,13 +1,28 @@
+
 import React from "react";
-import { FaInstagram, FaTwitter } from "react-icons/fa";
-import { FaLinkedinIn } from "react-icons/fa6";
+import { FaLinkedinIn, FaGithub } from "react-icons/fa";
 
 const Footer = () => {
+  const socialLinks = [
+    {
+      name: "LinkedIn",
+      url: "https://www.linkedin.com/in/aaftab-khan-384721322/",
+      icon: <FaLinkedinIn />,
+    },
+    {
+      name: "GitHub",
+      url: "https://github.com/aaftab404",
+      icon: <FaGithub />,
+    },
+    {
+      name: "Naukri",
+      url: "https://www.naukri.com/mnjuser/profile?id=&altresid",
+      icon: <span className="font-extrabold text-sm">N</span>,
+    },
+  ];
+
   return (
-    <footer
-      id="footer"
-      className="mt-16 w-full bg-[#252525] text-white"
-    >
+    <footer id="footer" className="mt-16 w-full bg-[#252525] text-white">
       <div className="mx-auto grid w-full max-w-[1400px] grid-cols-1 gap-10 px-6 py-12 sm:grid-cols-2 sm:px-10 lg:grid-cols-3 lg:gap-16 lg:px-16">
 
         {/* Brand */}
@@ -23,29 +38,19 @@ const Footer = () => {
 
           {/* Social Links */}
           <div className="mt-6 flex gap-3">
-            <a
-              href="#"
-              aria-label="Instagram"
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-gray-500 text-lg transition hover:border-orange-500 hover:bg-orange-500"
-            >
-              <FaInstagram />
-            </a>
-
-            <a
-              href="#"
-              aria-label="Twitter"
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-gray-500 text-lg transition hover:border-orange-500 hover:bg-orange-500"
-            >
-              <FaTwitter />
-            </a>
-
-            <a
-              href="#"
-              aria-label="LinkedIn"
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-gray-500 text-lg transition hover:border-orange-500 hover:bg-orange-500"
-            >
-              <FaLinkedinIn />
-            </a>
+            {socialLinks.map((social) => (
+              <a
+                key={social.name}
+                href={social.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={social.name}
+                title={social.name}
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-gray-500 text-lg transition duration-300 hover:-translate-y-1 hover:border-orange-500 hover:bg-orange-500"
+              >
+                {social.icon}
+              </a>
+            ))}
           </div>
         </div>
 
@@ -73,12 +78,6 @@ const Footer = () => {
                 Our Foods
               </a>
             </li>
-
-            <li>
-              <a href="#" className="transition hover:text-orange-400">
-                Privacy Policy
-              </a>
-            </li>
           </ul>
         </div>
 
@@ -89,12 +88,13 @@ const Footer = () => {
           </h2>
 
           <div className="space-y-3 text-sm text-gray-300">
-            <p>+91-957-951-9426</p>
+            <p>+91-9579519426</p>
+
             <a
-              href="mailto:contact@YumYard.com"
+              href="aaftabkhan9850@gmail.com"
               className="transition hover:text-orange-400"
             >
-              contact@YumYard.com
+              contact with email
             </a>
           </div>
         </div>
@@ -103,7 +103,7 @@ const Footer = () => {
       {/* Copyright */}
       <div className="border-t border-gray-700 px-4 py-5 text-center">
         <p className="text-xs text-gray-400 sm:text-sm">
-          Copyright © {new Date().getFullYear()} YumYard.com. All Rights Reserved.
+          © {new Date().getFullYear()} YumYard. All rights reserved.
         </p>
 
         <p className="mt-2 text-xs text-gray-400 sm:text-sm">

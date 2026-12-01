@@ -21,7 +21,7 @@ const createNotification = async (
   );
 };
 
-// Create a new order
+// Create a new COD order
 export const createOrder = async (req, res) => {
   const client = await pool.connect();
   let transactionStarted = false;
@@ -177,7 +177,6 @@ export const createOrder = async (req, res) => {
       );
     }
 
-    // Notify customer that the order was placed
     await createNotification(
       client,
       req.user.id,
@@ -355,9 +354,14 @@ export const updateOrderStatus = async (req, res) => {
     await client.query("BEGIN");
     transactionStarted = true;
 
-    // Find and lock the order
     const orderResult = await client.query(
-      `SELECT id, user_id, status, cancelled_by
+      `SELECT
+        id,
+        user_id,
+        status,
+        cancelled_by,
+        payment_method,
+        payment_status
        FROM orders
        WHERE id = $1
        FOR UPDATE`,
@@ -375,6 +379,41 @@ export const updateOrderStatus = async (req, res) => {
     }
 
     const currentOrder = orderResult.rows[0];
+
+    // PhonePe orders must be paid before processing
+    if (
+      currentOrder.payment_method === "phonepe" &&
+      currentOrder.payment_status !== "paid" &&
+      [
+        "confirmed",
+        "preparing",
+        "out_for_delivery",
+        "delivered",
+      ].includes(status)
+    ) {
+      await client.query("ROLLBACK");
+      transactionStarted = false;
+
+      return res.status(400).json({
+        success: false,
+        message: "This PhonePe order cannot be processed until payment is confirmed.",
+      });
+    }
+
+    // Paid PhonePe orders cannot be cancelled without a refund
+    if (
+      currentOrder.payment_method === "phonepe" &&
+      currentOrder.payment_status === "paid" &&
+      status === "cancelled"
+    ) {
+      await client.query("ROLLBACK");
+      transactionStarted = false;
+
+      return res.status(400).json({
+        success: false,
+        message: "This order has already been paid. A refund must be handled before cancellation.",
+      });
+    }
 
     // Handle already cancelled orders
     if (currentOrder.status === "cancelled") {
@@ -458,7 +497,6 @@ export const updateOrderStatus = async (req, res) => {
       });
     }
 
-    // Update order status
     await client.query(
       `UPDATE orders
        SET status = $1,
@@ -539,6 +577,8 @@ export const updateOrderStatus = async (req, res) => {
 
 // Update individual order item readiness (Admin)
 export const updateOrderItemReadiness = async (req, res) => {
+  const client = await pool.connect();
+
   try {
     const { orderId, itemId } = req.params;
     const { is_ready } = req.body;
@@ -565,7 +605,34 @@ export const updateOrderItemReadiness = async (req, res) => {
       });
     }
 
-    const result = await pool.query(
+    // Prevent preparation of unpaid PhonePe orders
+    const orderResult = await client.query(
+      `SELECT payment_method, payment_status
+       FROM orders
+       WHERE id = $1`,
+      [parsedOrderId]
+    );
+
+    if (orderResult.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: "Order not found.",
+      });
+    }
+
+    const order = orderResult.rows[0];
+
+    if (
+      order.payment_method === "phonepe" &&
+      order.payment_status !== "paid"
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Items cannot be prepared until PhonePe payment is confirmed.",
+      });
+    }
+
+    const result = await client.query(
       `UPDATE order_items
        SET is_ready = $1
        WHERE id = $2 AND order_id = $3
@@ -592,6 +659,8 @@ export const updateOrderItemReadiness = async (req, res) => {
       success: false,
       message: "Unable to update item readiness.",
     });
+  } finally {
+    client.release();
   }
 };
 
@@ -616,7 +685,11 @@ export const cancelMyOrder = async (req, res) => {
     transactionStarted = true;
 
     const orderResult = await client.query(
-      `SELECT id, status
+      `SELECT
+        id,
+        status,
+        payment_method,
+        payment_status
        FROM orders
        WHERE id = $1 AND user_id = $2
        FOR UPDATE`,
@@ -634,6 +707,20 @@ export const cancelMyOrder = async (req, res) => {
     }
 
     const order = orderResult.rows[0];
+
+    // Paid PhonePe orders require a refund before cancellation
+    if (
+      order.payment_method === "phonepe" &&
+      order.payment_status === "paid"
+    ) {
+      await client.query("ROLLBACK");
+      transactionStarted = false;
+
+      return res.status(400).json({
+        success: false,
+        message: "This order has already been paid. Please contact support for a refund.",
+      });
+    }
 
     if (!["pending", "confirmed"].includes(order.status)) {
       await client.query("ROLLBACK");
@@ -653,7 +740,6 @@ export const cancelMyOrder = async (req, res) => {
       [orderId]
     );
 
-    // Notify customer about their cancellation
     await createNotification(
       client,
       userId,

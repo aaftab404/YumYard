@@ -11,6 +11,7 @@ import Login from "./Component/Login";
 import Profile from "./Component/Profile";
 import AdminDashboard from "./Pages/Admin/AdminDashboard";
 import ResetPassword from "./Pages/ResetPassword/ResetPassword";
+import PaymentResult from "./Pages/Order/PaymentResult";
 
 import { StoreContext } from "./Context/StoreContext";
 
@@ -44,6 +45,7 @@ function App() {
                     <Route path="/order" element={<Order />} />
                     <Route path="/profile" element={<Profile />} />
                     <Route path="/my-orders" element={<MyOrders />} />
+                    <Route path="/payment-result" element={<PaymentResult />} />
 
                     <Route
                         path="/forgot-password"

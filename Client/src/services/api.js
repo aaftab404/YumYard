@@ -1,3 +1,4 @@
+
 const API_BASE_URL =
   import.meta.env.VITE_API_URL ||
   `${window.location.protocol}//${window.location.hostname}:5000/api`;
@@ -162,12 +163,27 @@ export const resetPassword = async (token, password) => {
   });
 };
 
-// Place a customer order
+// Place a COD customer order
 export const placeOrder = async (orderData) => {
   return apiRequest("/orders", {
     method: "POST",
     body: JSON.stringify(orderData),
   });
+};
+
+// Create PhonePe payment
+export const createPhonePePayment = async (orderData) => {
+  return apiRequest("/payments/create", {
+    method: "POST",
+    body: JSON.stringify(orderData),
+  });
+};
+
+// Verify PhonePe payment
+export const verifyPhonePePayment = async (merchantOrderId) => {
+  return apiRequest(
+    `/payments/verify/${encodeURIComponent(merchantOrderId)}`
+  );
 };
 
 // Get logged-in customer's orders
@@ -209,7 +225,6 @@ export const cancelMyOrder = async (orderId) => {
     method: "PATCH",
   });
 };
-
 
 // Get customer notifications
 export const getMyNotifications = async () => {

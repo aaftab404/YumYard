@@ -1,3 +1,4 @@
+
 import React, { useContext } from "react";
 import { useSearchParams } from "react-router-dom";
 import { StoreContext } from "../../Context/StoreContext";
@@ -25,7 +26,7 @@ const FoodDisplay = ({ category }) => {
   return (
     <section
       id="food-display"
-      className="mx-auto mt-6 w-full max-w-[1400px] px-4 pb-8 sm:px-6 lg:px-10"
+      className="mx-auto mt-6 w-full max-w-[1400px] px-3 pb-8 sm:px-6 lg:px-10"
     >
       <h2 className="mb-5 text-xl font-bold text-gray-900 sm:text-2xl md:text-3xl">
         {searchTerm
@@ -34,7 +35,7 @@ const FoodDisplay = ({ category }) => {
       </h2>
 
       {filteredFoods.length > 0 ? (
-        <div className="grid grid-cols-1 justify-items-center gap-5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="grid grid-cols-2 justify-items-stretch gap-3 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
           {filteredFoods.map((item) => (
             <FoodItem
               key={item._id}
@@ -44,7 +45,7 @@ const FoodDisplay = ({ category }) => {
               price={item.price}
               image={item.image}
               is_available={item.is_available}
-              className="m-0 w-full max-w-[320px]"
+              className="m-0 w-full min-w-0 max-w-none"
             />
           ))}
         </div>

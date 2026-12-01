@@ -1,11 +1,12 @@
-import React, { useState, useContext, useEffect, useRef } from "react";
-import {
-  Link,
-  useNavigate,
-  useLocation,
-} from "react-router-dom";
 
-import { IoSearch, IoClose, IoNotificationsOutline } from "react-icons/io5";
+import React, { useState, useContext, useEffect, useRef } from "react";
+import { Link, useNavigate, useLocation } from "react-router-dom";
+
+import {
+  IoSearch,
+  IoClose,
+  IoNotificationsOutline,
+} from "react-icons/io5";
 import { FaBasketShopping } from "react-icons/fa6";
 import { GiHamburgerMenu } from "react-icons/gi";
 
@@ -42,6 +43,7 @@ const Navbar = ({ setShowLogin }) => {
     0
   );
 
+  const isAdmin = login && user?.role === "admin";
   const isCustomer = login && user && user.role !== "admin";
 
   const userInitial =
@@ -55,11 +57,12 @@ const Navbar = ({ setShowLogin }) => {
 
   const closeMobileMenu = () => setHame(false);
 
-  // Fetch customer notifications
+  // Fetch notifications only for admin
   useEffect(() => {
-    if (!isCustomer) {
+    if (!isAdmin) {
       setNotifications([]);
       setUnreadCount(0);
+      setShowNotifications(false);
       return;
     }
 
@@ -80,16 +83,15 @@ const Navbar = ({ setShowLogin }) => {
 
     fetchNotifications();
 
-    // Refresh notifications every 30 seconds
-    const interval = setInterval(fetchNotifications, 5000);
+    const interval = setInterval(fetchNotifications, 30000);
 
     return () => {
       isMounted = false;
       clearInterval(interval);
     };
-  }, [isCustomer]);
+  }, [isAdmin]);
 
-  // Close search and notification panels when clicking outside
+  // Close panels when clicking outside
   useEffect(() => {
     const handleOutsideClick = (event) => {
       if (
@@ -114,7 +116,7 @@ const Navbar = ({ setShowLogin }) => {
     };
   }, []);
 
-  // Mark one notification as read
+  // Mark notification as read
   const handleNotificationClick = async (notification) => {
     try {
       if (!notification.is_read) {
@@ -132,7 +134,7 @@ const Navbar = ({ setShowLogin }) => {
       }
 
       setShowNotifications(false);
-      navigate("/my-orders");
+      navigate("/admin");
     } catch (error) {
       console.error("Notification update error:", error.message);
     }
@@ -195,7 +197,7 @@ const Navbar = ({ setShowLogin }) => {
     }
   };
 
-  // Scroll to selected section after returning to Home
+  // Scroll after returning to Home
   useEffect(() => {
     const sectionId = location.state?.scrollTo;
 
@@ -219,6 +221,39 @@ const Navbar = ({ setShowLogin }) => {
   // Close mobile menu when route changes
   useEffect(() => {
     setHame(false);
+  }, [location.pathname]);
+
+  // Close mobile menu on outside click or page scroll
+useEffect(() => {
+  if (!hame) return;
+
+  const closeMenu = () => setHame(false);
+
+  const handleOutsideClick = (event) => {
+    const menuElement = document.querySelector("header");
+
+    if (menuElement && !menuElement.contains(event.target)) {
+      closeMenu();
+    }
+  };
+
+  document.addEventListener("mousedown", handleOutsideClick);
+  document.addEventListener("touchstart", handleOutsideClick);
+  window.addEventListener("scroll", closeMenu, { passive: true });
+
+  return () => {
+    document.removeEventListener("mousedown", handleOutsideClick);
+    document.removeEventListener("touchstart", handleOutsideClick);
+    window.removeEventListener("scroll", closeMenu);
+  };
+}, [hame]);
+
+
+  // Scroll to top whenever the page route changes
+  useEffect(() => {
+    if (location.pathname !== "/") {
+      window.scrollTo(0, 0);
+    }
   }, [location.pathname]);
 
   return (
@@ -264,10 +299,7 @@ const Navbar = ({ setShowLogin }) => {
           {isCustomer && (
             <Link
               to="/my-orders"
-              onClick={() => {
-                setMenu("My Orders");
-                closeMobileMenu();
-              }}
+              onClick={() => setMenu("My Orders")}
               className={`py-2 text-[15px] font-medium transition-colors xl:text-base ${
                 location.pathname === "/my-orders"
                   ? "text-orange-500"
@@ -298,8 +330,8 @@ const Navbar = ({ setShowLogin }) => {
             {showSearch ? <IoClose /> : <IoSearch />}
           </button>
 
-          {/* Notifications */}
-          {isCustomer && (
+          {/* Admin Notifications Only */}
+          {isAdmin && (
             <div className="relative" ref={notificationRef}>
               <button
                 type="button"
@@ -308,8 +340,8 @@ const Navbar = ({ setShowLogin }) => {
                   setShowSearch(false);
                   setHame(false);
                 }}
-                title="Notifications"
-                aria-label="Notifications"
+                title="Admin notifications"
+                aria-label="Admin notifications"
                 aria-expanded={showNotifications}
                 className="relative text-[23px] text-gray-700 transition hover:text-orange-500"
               >
@@ -327,7 +359,7 @@ const Navbar = ({ setShowLogin }) => {
                   <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
                     <div>
                       <h3 className="font-bold text-gray-800">
-                        Notifications
+                        Admin Notifications
                       </h3>
                       <p className="text-xs text-gray-500">
                         {unreadCount} unread
@@ -352,9 +384,6 @@ const Navbar = ({ setShowLogin }) => {
                         <p className="text-sm font-medium text-gray-600">
                           No notifications yet
                         </p>
-                        <p className="mt-1 text-xs text-gray-400">
-                          Your order updates will appear here.
-                        </p>
                       </div>
                     ) : (
                       notifications.map((notification) => (
@@ -370,11 +399,13 @@ const Navbar = ({ setShowLogin }) => {
                               : "bg-white"
                           }`}
                         >
-                          <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-orange-500">
-                            {notification.is_read && (
-                              <span className="block h-2.5 w-2.5 rounded-full bg-gray-300" />
-                            )}
-                          </span>
+                          <span
+                            className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${
+                              notification.is_read
+                                ? "bg-gray-300"
+                                : "bg-orange-500"
+                            }`}
+                          />
 
                           <span className="min-w-0 flex-1">
                             <span className="block text-sm font-semibold text-gray-800">
@@ -397,11 +428,11 @@ const Navbar = ({ setShowLogin }) => {
                   </div>
 
                   <Link
-                    to="/my-orders"
+                    to="/admin"
                     onClick={() => setShowNotifications(false)}
                     className="block border-t border-gray-100 px-4 py-3 text-center text-sm font-semibold text-orange-500 transition hover:bg-orange-50"
                   >
-                    View My Orders
+                    Open Admin Dashboard
                   </Link>
                 </div>
               )}
@@ -456,7 +487,7 @@ const Navbar = ({ setShowLogin }) => {
             </button>
           )}
 
-          {/* Mobile Menu Button */}
+          {/* Mobile Menu */}
           <button
             type="button"
             onClick={() => {
@@ -473,7 +504,7 @@ const Navbar = ({ setShowLogin }) => {
         </div>
       </div>
 
-      {/* Expandable Search Bar */}
+      {/* Search Bar */}
       {showSearch && (
         <div
           ref={searchRef}

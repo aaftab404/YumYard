@@ -1,15 +1,17 @@
+import dotenv from "dotenv";
+dotenv.config();
+
 import pool from "./config/db.js";
 import express from "express";
 import cors from "cors";
-import dotenv from "dotenv";
+
 import foodRoutes from "./routes/foodRoutes.js";
 import categoryRoutes from "./routes/categoryRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
 import orderRoutes from "./routes/orderRoutes.js";
+import paymentRoutes from "./routes/paymentRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
 import addressRoutes from "./routes/addressRoutes.js";
-
-dotenv.config();
 
 const app = express();
 
@@ -25,13 +27,16 @@ app.get("/", (req, res) => {
     });
 });
 
+// API routes
 app.use("/api/foods", foodRoutes);
 app.use("/api/categories", categoryRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/orders", orderRoutes);
+app.use("/api/payments", paymentRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/addresses", addressRoutes);
 
+// Database test
 app.get("/api/test-db", async (req, res) => {
     try {
         const result = await pool.query("SELECT NOW()");
@@ -51,7 +56,7 @@ app.get("/api/test-db", async (req, res) => {
     }
 });
 
-// Server
+// Start server
 const PORT = process.env.PORT || 5000;
 
 app.listen(PORT, () => {

@@ -1,9 +1,11 @@
+
 import React, { useContext, useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { StoreContext } from "../../Context/StoreContext";
 import {
   placeOrder,
   getSavedAddress,
+  createPhonePePayment,
 } from "../../services/api";
 import Footer from "../../Component/Footer";
 
@@ -35,10 +37,10 @@ const Order = () => {
   const [addressLoading, setAddressLoading] = useState(false);
   const [hasSavedAddress, setHasSavedAddress] = useState(false);
   const [isEditingAddress, setIsEditingAddress] = useState(true);
+  const [paymentMethod, setPaymentMethod] = useState("cod");
   const [error, setError] = useState("");
   const [orderResult, setOrderResult] = useState(null);
 
-  // Fetch saved address when a customer opens checkout
   useEffect(() => {
     const fetchSavedAddress = async () => {
       if (!login) {
@@ -139,17 +141,36 @@ const Order = () => {
         })),
       };
 
-      const response = await placeOrder(orderData);
+      // Cash on Delivery
+      if (paymentMethod === "cod") {
+        const response = await placeOrder(orderData);
 
-      if (!response.success) {
-        throw new Error(response.message || "Unable to place order.");
+        if (!response.success) {
+          throw new Error(response.message || "Unable to place order.");
+        }
+
+        setOrderResult(response.order);
+        setCartItems({});
+        return;
       }
 
-      setOrderResult(response.order);
-      setCartItems({});
+      // PhonePe Sandbox Payment
+      const response = await createPhonePePayment(orderData);
+
+      if (!response.success) {
+        throw new Error(
+          response.message || "Unable to start PhonePe payment."
+        );
+      }
+
+      if (!response.redirectUrl) {
+        throw new Error("PhonePe payment URL was not received.");
+      }
+
+      // Redirect customer to PhonePe checkout
+      window.location.href = response.redirectUrl;
     } catch (err) {
       setError(err.message || "Something went wrong. Please try again.");
-    } finally {
       setLoading(false);
     }
   };
@@ -157,7 +178,7 @@ const Order = () => {
   const inputStyle =
     "w-full min-w-0 rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-800 outline-none transition placeholder:text-gray-400 focus:border-orange-500 focus:ring-2 focus:ring-orange-100";
 
-  // Successful order confirmation
+  // COD Order Confirmation
   if (orderResult) {
     return (
       <div className="min-h-screen bg-gray-50 pt-24 sm:pt-32">
@@ -226,7 +247,7 @@ const Order = () => {
     );
   }
 
-  // Empty cart
+  // Empty Cart
   if (cartFoods.length === 0) {
     return (
       <div className="flex min-h-screen flex-col bg-gray-50 pt-24 sm:pt-32">
@@ -261,7 +282,6 @@ const Order = () => {
     <div className="min-h-screen bg-gray-50 pt-24 sm:pt-28">
       <div className="mx-auto w-full max-w-6xl px-4 py-7 pb-12 sm:px-6 sm:py-10 lg:px-8">
 
-        {/* Page Header */}
         <div className="mb-7 sm:mb-8">
           <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-orange-500 sm:text-sm">
             Almost there!
@@ -374,9 +394,7 @@ const Order = () => {
                         onChange={handleChange}
                         placeholder={`Enter ${label.toLowerCase()}`}
                         autoComplete={
-                          name === "zipCode"
-                            ? "postal-code"
-                            : name
+                          name === "zipCode" ? "postal-code" : name
                         }
                         readOnly={hasSavedAddress && !isEditingAddress}
                         required
@@ -398,7 +416,6 @@ const Order = () => {
               Check your order details.
             </p>
 
-            {/* Items */}
             <div className="mt-5 space-y-3 border-b border-gray-100 pb-5">
               {cartFoods.map(({ food, foodId, quantity }) => (
                 <div
@@ -440,6 +457,67 @@ const Order = () => {
               </div>
             </div>
 
+            {/* Payment Method */}
+            <div className="border-t border-gray-100 pt-5">
+              <h3 className="mb-3 text-sm font-bold text-gray-900">
+                Select Payment Method
+              </h3>
+
+              <div className="space-y-3">
+                <label
+                  className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition ${
+                    paymentMethod === "cod"
+                      ? "border-orange-400 bg-orange-50"
+                      : "border-gray-200 hover:border-orange-200"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="paymentMethod"
+                    value="cod"
+                    checked={paymentMethod === "cod"}
+                    onChange={(e) => setPaymentMethod(e.target.value)}
+                    className="h-4 w-4 accent-orange-500"
+                  />
+
+                  <div>
+                    <p className="text-sm font-semibold text-gray-800">
+                      Cash on Delivery
+                    </p>
+                    <p className="mt-1 text-xs text-gray-500">
+                      Pay when your order arrives.
+                    </p>
+                  </div>
+                </label>
+
+                <label
+                  className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition ${
+                    paymentMethod === "phonepe"
+                      ? "border-purple-400 bg-purple-50"
+                      : "border-gray-200 hover:border-purple-200"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="paymentMethod"
+                    value="phonepe"
+                    checked={paymentMethod === "phonepe"}
+                    onChange={(e) => setPaymentMethod(e.target.value)}
+                    className="h-4 w-4 accent-purple-600"
+                  />
+
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-gray-800">
+                      PhonePe
+                    </p>
+                    <p className="mt-1 text-xs text-gray-500">
+                      Pay securely using PhonePe Sandbox.
+                    </p>
+                  </div>
+                </label>
+              </div>
+            </div>
+
             {error && (
               <div
                 role="alert"
@@ -472,7 +550,13 @@ const Order = () => {
               }
               className="mt-6 w-full rounded-xl bg-orange-500 px-5 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:bg-gray-300 sm:text-base"
             >
-              {loading ? "PLACING ORDER..." : "PLACE ORDER"}
+              {loading
+                ? paymentMethod === "phonepe"
+                  ? "CONNECTING TO PHONEPE..."
+                  : "PLACING ORDER..."
+                : paymentMethod === "phonepe"
+                ? "PAY WITH PHONEPE"
+                : "PLACE ORDER"}
             </button>
 
             <div className="mt-5 rounded-xl bg-gray-50 p-4">
@@ -481,7 +565,9 @@ const Order = () => {
               </p>
 
               <p className="mt-1 text-xs leading-5 text-gray-500">
-                Your order details are securely submitted to YumYard.
+                {paymentMethod === "phonepe"
+                  ? "You will be redirected to PhonePe's sandbox payment page."
+                  : "Your order details are securely submitted to YumYard."}
               </p>
             </div>
           </section>
