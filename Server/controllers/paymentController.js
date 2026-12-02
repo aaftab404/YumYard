@@ -1,8 +1,9 @@
 import pool from "../config/db.js";
 import { randomUUID } from "crypto";
-import { StandardCheckoutPayRequest } from "@phonepe-pg/pg-sdk-node";
-
 import getPhonePeClient from "../config/phonepe.js";
+import dotenv from "dotenv";
+
+dotenv.config();
 
 // Reusable notification function
 const createNotification = async (
@@ -25,9 +26,49 @@ const createNotification = async (
   );
 };
 
+// Generate PhonePe Sandbox access token
+const getPhonePeAccessToken = async () => {
+  const clientId = process.env.PHONEPE_CLIENT_ID;
+  const clientSecret = process.env.PHONEPE_CLIENT_SECRET;
+  const clientVersion = process.env.PHONEPE_CLIENT_VERSION;
+
+  if (!clientId || !clientSecret || !clientVersion) {
+    throw new Error("PhonePe credentials are missing.");
+  }
+
+  const params = new URLSearchParams();
+
+  params.append("client_id", clientId);
+  params.append("client_version", clientVersion);
+  params.append("client_secret", clientSecret);
+  params.append("grant_type", "client_credentials");
+
+  const response = await fetch(
+    "https://api-preprod.phonepe.com/apis/pg-sandbox/v1/oauth/token",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+      body: params,
+    }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok || !data.access_token) {
+    throw new Error(
+      data.message || "Unable to generate PhonePe access token."
+    );
+  }
+
+  return data.access_token;
+};
+
 // Create PhonePe payment
 export const createPhonePePayment = async (req, res) => {
   const db = await pool.connect();
+
   let transactionStarted = false;
   let merchantOrderId;
 
@@ -122,6 +163,7 @@ export const createPhonePePayment = async (req, res) => {
     }
 
     const deliveryFee = 2;
+
     const totalAmount = Number(
       (subtotal + deliveryFee).toFixed(2)
     );
@@ -203,8 +245,8 @@ export const createPhonePePayment = async (req, res) => {
     await db.query("COMMIT");
     transactionStarted = false;
 
-    // Initialize PhonePe client
-    const phonePeClient = getPhonePeClient();
+    // Get PhonePe Sandbox access token
+    const accessToken = await getPhonePeAccessToken();
 
     const clientUrl = process.env.CLIENT_URL;
 
@@ -216,26 +258,72 @@ export const createPhonePePayment = async (req, res) => {
       `${clientUrl.replace(/\/$/, "")}/payment-result` +
       `?merchantOrderId=${encodeURIComponent(merchantOrderId)}`;
 
-      console.log("PHONEPE REDIRECT URL:", redirectUrl);
-    // Build PhonePe payment request
-    const paymentRequest = StandardCheckoutPayRequest
-      .builder()
-      .merchantOrderId(merchantOrderId)
-      .amount(amountInPaise)
-      .redirectUrl(redirectUrl)
-      .build();
+    // Create PhonePe Sandbox checkout request
+    // Only CARD and NET_BANKING are enabled.
+    // UPI_INTENT, UPI_QR and other UPI modes are excluded.
+    const paymentRequest = {
+      merchantOrderId,
+      amount: amountInPaise,
+      expireAfter: 1200,
 
-    // Initiate PhonePe checkout
-    const paymentResponse = await phonePeClient.pay(
-      paymentRequest
+      paymentFlow: {
+        type: "PG_CHECKOUT",
+
+        message: "Payment for YumYard order",
+
+        merchantUrls: {
+          redirectUrl,
+        },
+
+        paymentModeConfig: {
+          enabledPaymentModes: [
+            {
+              type: "CARD",
+              cardTypes: [
+                "DEBIT_CARD",
+                "CREDIT_CARD",
+              ],
+            },
+            {
+              type: "NET_BANKING",
+            },
+          ],
+        },
+      },
+    };
+
+    const paymentResponse = await fetch(
+      "https://api-preprod.phonepe.com/apis/pg-sandbox/checkout/v2/pay",
+      {
+        method: "POST",
+
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `O-Bearer ${accessToken}`,
+        },
+
+        body: JSON.stringify(paymentRequest),
+      }
     );
+
+    const paymentData = await paymentResponse.json();
+
+    if (!paymentResponse.ok || !paymentData.redirectUrl) {
+      throw new Error(
+        paymentData.message ||
+          paymentData.code ||
+          "Unable to initiate PhonePe checkout."
+      );
+    }
+
+    console.log("PHONEPE REDIRECT URL:", redirectUrl);
 
     return res.status(201).json({
       success: true,
-      message: "PhonePe payment initiated successfully.",
+      message: "PhonePe Sandbox payment initiated successfully.",
       orderId: order.id,
       merchantOrderId,
-      redirectUrl: paymentResponse.redirectUrl,
+      redirectUrl: paymentData.redirectUrl,
     });
 
   } catch (error) {
@@ -265,7 +353,8 @@ export const createPhonePePayment = async (req, res) => {
 
     return res.status(500).json({
       success: false,
-      message: error.message || "Unable to initiate PhonePe payment.",
+      message:
+        error.message || "Unable to initiate PhonePe payment.",
     });
 
   } finally {
@@ -277,6 +366,7 @@ export const createPhonePePayment = async (req, res) => {
 // Verify PhonePe payment
 export const verifyPhonePePayment = async (req, res) => {
   const db = await pool.connect();
+
   let transactionStarted = false;
 
   try {
@@ -316,16 +406,17 @@ export const verifyPhonePePayment = async (req, res) => {
       });
     }
 
-    // Verify directly with PhonePe
+    // Verify directly with PhonePe Sandbox
     const phonePeClient = getPhonePeClient();
 
     const phonePeResponse =
       await phonePeClient.getOrderStatus(merchantOrderId);
 
-      console.log(
-    "PHONEPE STATUS RESPONSE:",
-    JSON.stringify(phonePeResponse, null, 2)
+    console.log(
+      "PHONEPE STATUS RESPONSE:",
+      JSON.stringify(phonePeResponse, null, 2)
     );
+
     const paymentState = phonePeResponse.state;
 
     await db.query("BEGIN");

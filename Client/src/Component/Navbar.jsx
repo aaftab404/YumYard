@@ -45,6 +45,7 @@ const Navbar = ({ setShowLogin }) => {
 
   const isAdmin = login && user?.role === "admin";
   const isCustomer = login && user && user.role !== "admin";
+  const canViewNotifications = isAdmin || isCustomer;
 
   const userInitial =
     user?.name?.trim()?.charAt(0).toUpperCase() || "U";
@@ -57,9 +58,9 @@ const Navbar = ({ setShowLogin }) => {
 
   const closeMobileMenu = () => setHame(false);
 
-  // Fetch notifications only for admin
+  // Fetch notifications for both admin and customer
   useEffect(() => {
-    if (!isAdmin) {
+    if (!canViewNotifications) {
       setNotifications([]);
       setUnreadCount(0);
       setShowNotifications(false);
@@ -89,7 +90,7 @@ const Navbar = ({ setShowLogin }) => {
       isMounted = false;
       clearInterval(interval);
     };
-  }, [isAdmin]);
+  }, [canViewNotifications]);
 
   // Close panels when clicking outside
   useEffect(() => {
@@ -134,7 +135,9 @@ const Navbar = ({ setShowLogin }) => {
       }
 
       setShowNotifications(false);
-      navigate("/admin");
+
+      // Redirect according to user role
+      navigate(isAdmin ? "/admin" : "/my-orders");
     } catch (error) {
       console.error("Notification update error:", error.message);
     }
@@ -224,30 +227,29 @@ const Navbar = ({ setShowLogin }) => {
   }, [location.pathname]);
 
   // Close mobile menu on outside click or page scroll
-useEffect(() => {
-  if (!hame) return;
+  useEffect(() => {
+    if (!hame) return;
 
-  const closeMenu = () => setHame(false);
+    const closeMenu = () => setHame(false);
 
-  const handleOutsideClick = (event) => {
-    const menuElement = document.querySelector("header");
+    const handleOutsideClick = (event) => {
+      const menuElement = document.querySelector("header");
 
-    if (menuElement && !menuElement.contains(event.target)) {
-      closeMenu();
-    }
-  };
+      if (menuElement && !menuElement.contains(event.target)) {
+        closeMenu();
+      }
+    };
 
-  document.addEventListener("mousedown", handleOutsideClick);
-  document.addEventListener("touchstart", handleOutsideClick);
-  window.addEventListener("scroll", closeMenu, { passive: true });
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("touchstart", handleOutsideClick);
+    window.addEventListener("scroll", closeMenu, { passive: true });
 
-  return () => {
-    document.removeEventListener("mousedown", handleOutsideClick);
-    document.removeEventListener("touchstart", handleOutsideClick);
-    window.removeEventListener("scroll", closeMenu);
-  };
-}, [hame]);
-
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("touchstart", handleOutsideClick);
+      window.removeEventListener("scroll", closeMenu);
+    };
+  }, [hame]);
 
   // Scroll to top whenever the page route changes
   useEffect(() => {
@@ -259,7 +261,6 @@ useEffect(() => {
   return (
     <header className="fixed left-0 top-0 z-50 w-full border-b border-gray-100 bg-white/95 shadow-sm backdrop-blur-md">
       <div className="mx-auto flex h-[68px] max-w-[1440px] items-center justify-between px-4 sm:h-[76px] sm:px-6 lg:px-[5%]">
-
         {/* Logo */}
         <Link
           to="/"
@@ -313,7 +314,6 @@ useEffect(() => {
 
         {/* Right-side Actions */}
         <div className="flex shrink-0 items-center gap-3 sm:gap-5">
-
           {/* Search */}
           <button
             type="button"
@@ -330,8 +330,8 @@ useEffect(() => {
             {showSearch ? <IoClose /> : <IoSearch />}
           </button>
 
-          {/* Admin Notifications Only */}
-          {isAdmin && (
+          {/* Notifications for Admin and Customer */}
+          {canViewNotifications && (
             <div className="relative" ref={notificationRef}>
               <button
                 type="button"
@@ -340,8 +340,8 @@ useEffect(() => {
                   setShowSearch(false);
                   setHame(false);
                 }}
-                title="Admin notifications"
-                aria-label="Admin notifications"
+                title="Notifications"
+                aria-label="Notifications"
                 aria-expanded={showNotifications}
                 className="relative text-[23px] text-gray-700 transition hover:text-orange-500"
               >
@@ -355,11 +355,11 @@ useEffect(() => {
               </button>
 
               {showNotifications && (
-                <div className="absolute right-0 top-12 z-50 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-gray-100 bg-white shadow-xl sm:w-96">
-                  <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
+                <div className="fixed right-2 top-[76px] z-[60] flex h-[360px] max-h-[calc(100dvh-5.5rem)] w-[calc(100vw-1rem)] max-w-[360px] flex-col overflow-hidden rounded-xl border border-gray-100 bg-white shadow-xl sm:absolute sm:right-0 sm:top-12 sm:h-[min(32rem,calc(100vh-7rem))] sm:max-h-[calc(100vh-7rem)] sm:w-96 sm:max-w-[calc(100vw-2rem)]">
+                  <div className="flex shrink-0 items-center justify-between gap-3 border-b border-gray-100 px-4 py-3">
                     <div>
                       <h3 className="font-bold text-gray-800">
-                        Admin Notifications
+                        Notifications
                       </h3>
                       <p className="text-xs text-gray-500">
                         {unreadCount} unread
@@ -370,14 +370,14 @@ useEffect(() => {
                       <button
                         type="button"
                         onClick={handleMarkAllRead}
-                        className="text-xs font-semibold text-orange-500 hover:text-orange-600"
+                        className="shrink-0 text-xs font-semibold text-orange-500 hover:text-orange-600"
                       >
                         Mark all read
                       </button>
                     )}
                   </div>
 
-                  <div className="max-h-96 overflow-y-auto">
+                  <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
                     {notifications.length === 0 ? (
                       <div className="px-4 py-10 text-center">
                         <IoNotificationsOutline className="mx-auto mb-2 text-3xl text-gray-300" />
@@ -407,12 +407,12 @@ useEffect(() => {
                             }`}
                           />
 
-                          <span className="min-w-0 flex-1">
-                            <span className="block text-sm font-semibold text-gray-800">
+                          <span className="min-w-0 flex-1 break-words">
+                            <span className="block whitespace-normal break-words text-sm font-semibold text-gray-800">
                               {notification.title}
                             </span>
 
-                            <span className="mt-1 block text-xs leading-5 text-gray-600">
+                            <span className="mt-1 block whitespace-normal break-words text-xs leading-5 text-gray-600">
                               {notification.message}
                             </span>
 
@@ -428,11 +428,11 @@ useEffect(() => {
                   </div>
 
                   <Link
-                    to="/admin"
+                    to={isAdmin ? "/admin" : "/my-orders"}
                     onClick={() => setShowNotifications(false)}
-                    className="block border-t border-gray-100 px-4 py-3 text-center text-sm font-semibold text-orange-500 transition hover:bg-orange-50"
+                    className="block shrink-0 border-t border-gray-100 px-4 py-3 text-center text-sm font-semibold text-orange-500 transition hover:bg-orange-50"
                   >
-                    Open Admin Dashboard
+                    {isAdmin ? "Open Admin Dashboard" : "View My Orders"}
                   </Link>
                 </div>
               )}

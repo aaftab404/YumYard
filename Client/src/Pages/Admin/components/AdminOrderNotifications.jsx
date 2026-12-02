@@ -1,3 +1,4 @@
+
 import React, { useEffect, useState } from "react";
 import { IoNotificationsOutline, IoCheckmarkDone } from "react-icons/io5";
 
@@ -76,12 +77,13 @@ const AdminOrderNotifications = () => {
   };
 
   return (
-    <div className="relative">
+    <div className="relative shrink-0">
       <button
         type="button"
         onClick={() => setIsOpen((previous) => !previous)}
         className="relative flex h-10 w-10 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-700 transition hover:bg-gray-50"
         aria-label="Admin notifications"
+        aria-expanded={isOpen}
       >
         <IoNotificationsOutline size={22} />
 
@@ -101,12 +103,13 @@ const AdminOrderNotifications = () => {
             onClick={() => setIsOpen(false)}
           />
 
-          <div className="absolute right-0 z-50 mt-3 w-[320px] max-w-[calc(100vw-32px)] overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xl sm:w-[380px]">
-            <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
+          <div className="absolute left-0 right-auto z-50 mt-3 w-[min(360px,calc(100vw-24px))] overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xl sm:left-auto sm:right-0 sm:w-[380px] sm:max-w-[calc(100vw-32px)]">
+            <div className="flex items-center justify-between gap-3 border-b border-gray-100 px-4 py-3">
               <div>
                 <h3 className="font-semibold text-gray-800">
                   Order Notifications
                 </h3>
+
                 <p className="text-xs text-gray-500">
                   {unreadCount} unread notifications
                 </p>
@@ -117,7 +120,7 @@ const AdminOrderNotifications = () => {
                   type="button"
                   onClick={handleMarkAllAsRead}
                   disabled={loading}
-                  className="flex items-center gap-1 text-xs font-semibold text-orange-600 hover:text-orange-700 disabled:opacity-50"
+                  className="flex shrink-0 items-center gap-1 text-xs font-semibold text-orange-600 hover:text-orange-700 disabled:opacity-50"
                 >
                   <IoCheckmarkDone size={16} />
                   Mark all read
@@ -125,16 +128,18 @@ const AdminOrderNotifications = () => {
               )}
             </div>
 
-            <div className="max-h-[350px] overflow-y-auto">
+            <div className="max-h-[min(350px,calc(100dvh-200px))] overflow-y-auto overscroll-contain">
               {notifications.length === 0 ? (
                 <div className="px-4 py-10 text-center">
                   <IoNotificationsOutline
                     size={32}
                     className="mx-auto mb-2 text-gray-300"
                   />
+
                   <p className="text-sm font-medium text-gray-600">
                     No order notifications
                   </p>
+
                   <p className="mt-1 text-xs text-gray-400">
                     New customer orders will appear here.
                   </p>
@@ -150,9 +155,9 @@ const AdminOrderNotifications = () => {
                     }`}
                   >
                     <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
-                          <span className="text-sm font-semibold text-gray-800">
+                          <span className="break-words text-sm font-semibold text-gray-800">
                             {notification.title}
                           </span>
 
@@ -161,7 +166,7 @@ const AdminOrderNotifications = () => {
                           )}
                         </div>
 
-                        <p className="mt-1 text-sm text-gray-600">
+                        <p className="mt-1 break-words text-sm text-gray-600">
                           {notification.message}
                         </p>
 

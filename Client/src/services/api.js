@@ -1,4 +1,3 @@
-
 const API_BASE_URL =
   import.meta.env.VITE_API_URL ||
   `${window.location.protocol}//${window.location.hostname}:5000/api`;
@@ -176,6 +175,17 @@ export const createPhonePePayment = async (orderData) => {
   return apiRequest("/payments/create", {
     method: "POST",
     body: JSON.stringify(orderData),
+  });
+};
+
+// Create Demo UPI payment
+export const createDemoPayment = async (orderData, paymentMethod) => {
+  return apiRequest("/payments/demo", {
+    method: "POST",
+    body: JSON.stringify({
+      ...orderData,
+      paymentMethod,
+    }),
   });
 };
 
